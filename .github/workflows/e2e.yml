@@ -1,12 +1,10 @@
 name: E2E
 
 on:
-  # Opt-in only: E2E jobs boot emulators/simulators and take several
-  # minutes. Trigger them manually or on PRs that add the `e2e` label.
+  # Manual only: E2E jobs boot emulators/simulators and take several
+  # minutes, and Actions minutes are kept for npm publishing. Start them
+  # from the Actions tab (Run workflow).
   workflow_dispatch:
-  pull_request:
-    types: [opened, synchronize, reopened, labeled]
-    branches: [main, release]
 
 concurrency:
   group: e2e-${{ github.ref }}
