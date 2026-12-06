@@ -605,7 +605,8 @@ final class PasskeyCredentialStore {
       lastUsedAt: metadata?["lastUsedAt"] as? Double,
       parentKeyId: parentKeyId,
       derivationScheme: metadata?["scheme"] as? String,
-      transactionPreviewPolicy: transactionPreviewPolicy
+      transactionPreviewPolicy: transactionPreviewPolicy,
+      prfHandle: metadata?["prfHandle"] as? String
     ))
   }
 
@@ -644,6 +645,9 @@ final class PasskeyCredentialStore {
     // against the same root even once the wallet points us at a different one.
     if let derivationScheme = credential.derivationScheme {
       metadata["scheme"] = derivationScheme
+    }
+    if let prfHandle = credential.prfHandle {
+      metadata["prfHandle"] = prfHandle
     }
     try credential.transactionPreviewPolicy.write(to: &metadata)
 
@@ -1286,7 +1290,8 @@ extension StoredPasskeyCredential {
       lastUsedAt: lastUsedAt,
       parentKeyId: parentKeyId,
       derivationScheme: derivationScheme,
-      transactionPreviewPolicy: transactionPreviewPolicy
+      transactionPreviewPolicy: transactionPreviewPolicy,
+      prfHandle: prfHandle
     )
   }
 
@@ -1303,7 +1308,8 @@ extension StoredPasskeyCredential {
       lastUsedAt: lastUsedAt,
       parentKeyId: parentKeyId,
       derivationScheme: derivationScheme,
-      transactionPreviewPolicy: transactionPreviewPolicy
+      transactionPreviewPolicy: transactionPreviewPolicy,
+      prfHandle: prfHandle
     )
   }
 

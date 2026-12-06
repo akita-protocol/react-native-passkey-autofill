@@ -832,7 +832,7 @@ class GetPasskeyActivity : AppCompatActivity() {
                         val credRandom = Prf.credRandom(
                             hdRootSecret = parent.secret.bytes,
                             relyingPartyIdentifier = displayOrigin,
-                            userHandle = dbCred.userHandle,
+                            userHandle = dbCred.prfDerivationHandle(),
                         )
                         val first = Prf.evaluate(credRandom, prfInput.first, prfInput.alreadyHashed)
                         val second = prfInput.second?.let { Prf.evaluate(credRandom, it, prfInput.alreadyHashed) }

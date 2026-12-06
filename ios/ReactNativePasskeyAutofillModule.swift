@@ -305,7 +305,8 @@ public class ReactNativePasskeyAutofillModule: Module {
             lastUsedAt: nil,
             parentKeyId: parent.keyId,
             derivationScheme: parent.scheme,
-            transactionPreviewPolicy: previewPolicy
+            transactionPreviewPolicy: previewPolicy,
+            prfHandle: handle
           ))
           restored.append(reportedId)
         } catch PasskeyCredentialStoreError.credentialAlreadyExists {

@@ -41,7 +41,19 @@ data class Credential(
     val showTransactionRequests: Boolean = false,
     val previewApiBaseUrl: String? = null,
     val previewToken: String? = null,
+    /**
+     * Akita: the handle this credential's WebAuthn PRF secret is derived from,
+     * the site passkey's own [SiteCredentialDerivation] handle. Set on every
+     * credential created or restored from the wallet's HD root, so a site
+     * passkey answers PRF the same on iOS, Android and every synced device.
+     * `null` on older credentials, which keep deriving it from [userHandle] so
+     * the PRF outputs a site already relies on do not change.
+     */
+    val prfHandle: String? = null,
 ) {
+    /** Akita: the handle [Prf.credRandom] takes for this credential. */
+    fun prfDerivationHandle(): String = prfHandle ?: userHandle
+
     /**
      * Akita: the closed preview policy of this record. Throws for a stored
      * tuple that is required but incomplete or invalid — callers treat that as

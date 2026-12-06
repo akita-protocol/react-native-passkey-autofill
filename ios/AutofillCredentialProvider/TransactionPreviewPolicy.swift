@@ -291,6 +291,12 @@ struct StoredPasskeyCredential: Codable {
   /// `PasskeyKeystoreRecords`). `nil` predates the field.
   let derivationScheme: String?
   let transactionPreviewPolicy: TransactionPreviewPolicy
+  /// Akita: the handle this credential's WebAuthn PRF secret is derived from,
+  /// the site passkey's own `SiteCredentialDerivation` handle. Set on every
+  /// credential created or restored from the wallet's HD root, so a site
+  /// passkey answers PRF the same on iOS, Android and every synced device.
+  /// `nil` on older credentials, which keep deriving it from `userHandle`.
+  let prfHandle: String?
 
   init(
     credentialId: String,
@@ -303,7 +309,8 @@ struct StoredPasskeyCredential: Codable {
     lastUsedAt: Double? = nil,
     parentKeyId: String?,
     derivationScheme: String? = nil,
-    transactionPreviewPolicy: TransactionPreviewPolicy = .never
+    transactionPreviewPolicy: TransactionPreviewPolicy = .never,
+    prfHandle: String? = nil
   ) {
     self.credentialId = credentialId
     self.relyingPartyIdentifier = relyingPartyIdentifier
@@ -316,6 +323,7 @@ struct StoredPasskeyCredential: Codable {
     self.parentKeyId = parentKeyId
     self.derivationScheme = derivationScheme
     self.transactionPreviewPolicy = transactionPreviewPolicy
+    self.prfHandle = prfHandle
   }
 
   private enum CodingKeys: String, CodingKey {
@@ -333,6 +341,7 @@ struct StoredPasskeyCredential: Codable {
     case showTransactionRequests
     case previewApiBaseUrl
     case previewToken
+    case prfHandle
   }
 
   init(from decoder: Decoder) throws {
@@ -347,6 +356,7 @@ struct StoredPasskeyCredential: Codable {
     lastUsedAt = try container.decodeIfPresent(Double.self, forKey: .lastUsedAt)
     parentKeyId = try container.decodeIfPresent(String.self, forKey: .parentKeyId)
     derivationScheme = try container.decodeIfPresent(String.self, forKey: .derivationScheme)
+    prfHandle = try container.decodeIfPresent(String.self, forKey: .prfHandle)
 
     let hasLegacyPolicy = container.contains(.showTransactionRequests) ||
       container.contains(.previewApiBaseUrl) ||
@@ -384,6 +394,7 @@ struct StoredPasskeyCredential: Codable {
     try container.encodeIfPresent(parentKeyId, forKey: .parentKeyId)
     try container.encodeIfPresent(derivationScheme, forKey: .derivationScheme)
     try container.encode(transactionPreviewPolicy, forKey: .transactionPreviewPolicy)
+    try container.encodeIfPresent(prfHandle, forKey: .prfHandle)
   }
 
   static func decodePersistedArray(
