@@ -579,13 +579,17 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
       let identity = snapshot.identity
       let userHandle = identity.userHandleString
       let privateKey: P256.Signing.PrivateKey
+      var prfHandle: String?
       if parent.scheme == PasskeyKeystoreRecords.schemeAkitaHdRoot {
         // Akita site passkeys: the shared derivation every Akita platform
-        // reproduces (test-vectors/site-credential-vectors.json).
+        // reproduces (test-vectors/site-credential-vectors.json). PRF comes
+        // from the same handle, so every platform answers it alike.
+        let siteHandle = SiteCredentialDerivation.handle(forUserName: identity.userName)
+        prfHandle = siteHandle
         privateKey = try SiteCredentialDerivation.privateKey(
           rootSecret: parent.bytes,
           rpId: identity.relyingPartyIdentifier,
-          handle: SiteCredentialDerivation.handle(forUserName: identity.userName)
+          handle: siteHandle
         )
       } else {
         privateKey = try Self.domainSpecificKeyPair(
@@ -620,7 +624,8 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         createdAt: Date().timeIntervalSince1970,
         lastUsedAt: nil,
         parentKeyId: parent.keyId,
-        derivationScheme: parent.scheme
+        derivationScheme: parent.scheme,
+        prfHandle: prfHandle
       )
 
       let authenticatorData = try WebAuthn.authenticatorDataForAttestation(
@@ -1160,7 +1165,7 @@ extension CredentialProviderViewController {
       let parent = try store.parentSecret(
         scheme: credential.derivationScheme ?? PasskeyKeystoreRecords.schemeBip32Ed25519
       )
-      let userHandle = credential.userHandle
+      let userHandle = credential.prfHandle ?? credential.userHandle
       let credRandom = Prf.credRandom(
         hdRootSecret: parent.bytes,
         relyingPartyIdentifier: relyingPartyIdentifier,

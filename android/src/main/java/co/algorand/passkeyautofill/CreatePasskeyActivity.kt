@@ -30,6 +30,7 @@ import co.algorand.passkeyautofill.auth.UserVerification
 import co.algorand.passkeyautofill.credentials.CredentialRepository
 import co.algorand.passkeyautofill.credentials.Credential
 import co.algorand.passkeyautofill.credentials.CredentialAlreadyExistsException
+import co.algorand.passkeyautofill.credentials.KeystoreRecords
 import co.algorand.passkeyautofill.credentials.MasterKeyUnavailableException
 import co.algorand.passkeyautofill.credentials.RegistrationConflict
 import co.algorand.passkeyautofill.credentials.SiteCredentialDerivation
@@ -372,11 +373,12 @@ class CreatePasskeyActivity : AppCompatActivity() {
             // Akita: when the wallet's HD root is the parent, the key is derived exactly
             // as the iOS provider derives it, so the same passkey can be re-derived on
             // any Akita device.
+            val siteHandle = SiteCredentialDerivation.handleForUserName(requestOptions.user.name)
             val derived = credentialRepository.createDomainKeyPair(
                 this@CreatePasskeyActivity,
                 origin,
                 userHandle,
-                siteHandle = SiteCredentialDerivation.handleForUserName(requestOptions.user.name),
+                siteHandle = siteHandle,
             )
             val keyPair: KeyPair = derived.keyPair
             PasskeyLog.d(TAG, "Derived from parent ${derived.parentKeyId} (${derived.derivationScheme})")
@@ -405,7 +407,9 @@ class CreatePasskeyActivity : AppCompatActivity() {
                 privateKey = AndroidBase64.encodeToString(keyPair.private.encoded, AndroidBase64.NO_WRAP),
                 count = 0,
                 parentKeyId = derived.parentKeyId,
-                derivationScheme = derived.derivationScheme
+                derivationScheme = derived.derivationScheme,
+                // Akita: PRF from the site passkey's own handle, as on iOS.
+                prfHandle = siteHandle.takeIf { derived.derivationScheme == KeystoreRecords.SCHEME_AKITA_HD_ROOT },
             )
             
             PasskeyLog.d(TAG, "Saving credential to repository")

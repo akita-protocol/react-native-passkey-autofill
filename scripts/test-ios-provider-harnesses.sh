@@ -44,3 +44,11 @@ xcrun swiftc \
 
 "${HARNESS_DIR}/passkey-keystore-clear-harness" \
   "${PROVIDER_DIR}/PasskeyCredentialStore.swift"
+
+xcrun swiftc \
+  "${PROVIDER_DIR}/Prf.swift" \
+  "${PROVIDER_DIR}/TransactionPreviewPolicy.swift" \
+  "${SCRIPT_DIR}/passkey-prf-harness.swift" \
+  -o "${HARNESS_DIR}/passkey-prf-harness"
+
+"${HARNESS_DIR}/passkey-prf-harness"

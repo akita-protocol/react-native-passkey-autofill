@@ -279,6 +279,7 @@ class ReactNativePasskeyAutofillModule : Module() {
               showTransactionRequests = previewRequired != null,
               previewApiBaseUrl = previewRequired?.httpsEndpoint,
               previewToken = previewRequired?.token,
+              prfHandle = handle,
             ),
             null,
           )

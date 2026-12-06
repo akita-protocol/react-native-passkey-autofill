@@ -376,6 +376,7 @@ class Repository() : CredentialRepository {
         metadata.put("showTransactionRequests", credential.showTransactionRequests)
         credential.previewApiBaseUrl?.let { metadata.put("previewApiBaseUrl", it) }
         credential.previewToken?.let { metadata.put("previewToken", it) }
+        credential.prfHandle?.let { metadata.put("prfHandle", it) }
         keyData.put("metadata", metadata)
 
         // 2. Encode matching react-native-keystore's encode()
@@ -495,6 +496,7 @@ class Repository() : CredentialRepository {
             showTransactionRequests = metadata?.optBoolean("showTransactionRequests", false) ?: false,
             previewApiBaseUrl = metadata?.optString("previewApiBaseUrl")?.takeIf { it.isNotEmpty() },
             previewToken = metadata?.optString("previewToken")?.takeIf { it.isNotEmpty() },
+            prfHandle = metadata?.optString("prfHandle")?.takeIf { it.isNotEmpty() },
         )
     }
 
@@ -524,6 +526,7 @@ class Repository() : CredentialRepository {
             showTransactionRequests = metadata.optBoolean("showTransactionRequests", false),
             previewApiBaseUrl = metadata.optString("previewApiBaseUrl").takeIf { it.isNotEmpty() },
             previewToken = metadata.optString("previewToken").takeIf { it.isNotEmpty() },
+            prfHandle = metadata.optString("prfHandle").takeIf { it.isNotEmpty() },
         )
     }
 
