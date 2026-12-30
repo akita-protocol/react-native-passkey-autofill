@@ -32,6 +32,7 @@ import co.algorand.passkeyautofill.credentials.CredentialAliases
 import co.algorand.passkeyautofill.credentials.KeystoreRecords
 import co.algorand.passkeyautofill.credentials.ParentSecretResult
 import co.algorand.passkeyautofill.credentials.RelyingParty
+import co.algorand.passkeyautofill.credentials.TransactionPreviewClientData
 import co.algorand.passkeyautofill.credentials.TransactionPreviewPolicy
 import co.algorand.passkeyautofill.utils.PasskeyUtils
 import co.algorand.passkeyautofill.utils.PrivilegedBrowserAllowlist
@@ -276,15 +277,9 @@ class GetPasskeyActivity : AppCompatActivity() {
             ?.requestData
             ?.getByteArray("androidx.credentials.BUNDLE_KEY_CLIENT_DATA_HASH")
             ?: throw IllegalStateException("The browser did not provide a verifiable passkey request.")
-        val escapedChallenge = JSONObject.quote(preview.challenge)
-        val escapedOrigin = JSONObject.quote(preview.origin)
-        val candidates = listOf(
-            "{\"type\":\"webauthn.get\",\"challenge\":$escapedChallenge,\"origin\":$escapedOrigin,\"crossOrigin\":false}",
-            "{\"type\":\"webauthn.get\",\"challenge\":$escapedChallenge,\"origin\":$escapedOrigin}"
-        )
+        val candidates = TransactionPreviewClientData.candidates(preview.challenge, preview.origin)
         if (candidates.none {
-                MessageDigest.getInstance("SHA-256").digest(it.toByteArray(Charsets.UTF_8))
-                    .contentEquals(systemClientDataHash)
+                MessageDigest.getInstance("SHA-256").digest(it).contentEquals(systemClientDataHash)
             }) {
             throw IllegalStateException("The preview does not match this passkey request.")
         }

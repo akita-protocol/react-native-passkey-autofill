@@ -622,3 +622,33 @@ enum LegacyCredentialMigration {
     return Plan(toSeal: toSeal, remainingEntries: remaining, changesLegacyStore: changed)
   }
 }
+
+/// The exact `clientDataJSON` bytes a browser hashes for a `webauthn.get`, used
+/// to bind a transaction preview to the request being signed. The provider only
+/// receives the hash, so every serialization a supported browser emits is listed.
+enum TransactionPreviewClientData {
+  /// Chromium appends this member to about one request in five.
+  private static let chromiumExtraMember =
+    #","other_keys_can_be_added_here":"do not compare clientDataJSON against a template. "#
+    + #"See https://goo.gl/yabPex""#
+
+  static func candidates(challenge: String, origin: String) throws -> [Data] {
+    let base = #"{"type":"webauthn.get","challenge":"#
+      + (try jsonString(challenge)) + #","origin":"# + (try jsonString(origin))
+    return [
+      base + #","crossOrigin":false}"#,
+      base + "}",
+      base + #","crossOrigin":false"# + chromiumExtraMember + "}",
+    ].map { Data($0.utf8) }
+  }
+
+  /// Browsers leave `/` alone. Foundation writes it as `\/` unless told not to,
+  /// which changes the hash of every origin.
+  private static func jsonString(_ value: String) throws -> String {
+    let data = try JSONSerialization.data(
+      withJSONObject: [value],
+      options: [.withoutEscapingSlashes]
+    )
+    return String(decoding: data.dropFirst().dropLast(), as: UTF8.self)
+  }
+}
