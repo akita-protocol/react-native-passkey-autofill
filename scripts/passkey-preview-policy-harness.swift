@@ -311,9 +311,30 @@ struct PasskeyPreviewPolicyHarness {
       throw HarnessError("payload precedence did not follow cross-source policy agreement")
     }
 
+    try assertClientDataMatchesBrowsers()
     try assertControllerSecurityInvariants(sourcePath: CommandLine.arguments[1])
 
     print("Validated closed transaction-preview policy, persistence, and assertion flow guards.")
+  }
+
+  /// The bytes browsers hash, with `/` left unescaped in the origin.
+  private static func assertClientDataMatchesBrowsers() throws {
+    let base = #"{"type":"webauthn.get","challenge":"q83vEjRWeJA","origin":"https://subscriptions.akita.community""#
+    let expected = [
+      // Chrome and Firefox
+      base + #","crossOrigin":false}"#,
+      // Safari
+      base + "}",
+      // Chrome, about one request in five
+      base + #","crossOrigin":false,"other_keys_can_be_added_here":"do not compare clientDataJSON against a template. See https://goo.gl/yabPex"}"#,
+    ]
+    let actual = try TransactionPreviewClientData.candidates(
+      challenge: "q83vEjRWeJA",
+      origin: "https://subscriptions.akita.community"
+    ).map { String(decoding: $0, as: UTF8.self) }
+    guard actual == expected else {
+      throw HarnessError("client data does not match what browsers hash: \(actual)")
+    }
   }
 
   private static func decodeCredential(
@@ -368,6 +389,8 @@ struct PasskeyPreviewPolicyHarness {
       "private struct AssertionRequestSnapshot",
       "private var pendingOperation",
       "RejectingRedirectSessionDelegate()",
+      "TransactionPreviewClientData.candidates(",
+      "presentPreviewFailure(",
       "completionHandler(nil)",
       "phase: .loadingPreview",
       "phase: .authenticating",

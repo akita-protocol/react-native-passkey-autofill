@@ -297,9 +297,8 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         relativeTo: httpsEndpoint
       )?.absoluteURL
     else {
-      cancelOperation(
+      presentPreviewFailure(
         operationID: operationID,
-        code: .failed,
         message: "The required transaction preview endpoint is invalid."
       )
       return
@@ -350,9 +349,8 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
             operationID: operationID
           )
         } catch {
-          self.cancelOperation(
+          self.presentPreviewFailure(
             operationID: operationID,
-            code: .failed,
             message: "The required transaction preview could not be verified: \(error.localizedDescription)"
           )
         }
@@ -373,6 +371,29 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
     task.resume()
   }
 
+  /// Says why the transactions can't be shown, then cancels. Nothing is signed:
+  /// the operation stays in `.loadingPreview`, which has no way to authenticate.
+  private func presentPreviewFailure(operationID: UUID, message: String) {
+    let alert = UIAlertController(
+      title: "Can't show this transaction",
+      message: "\(message)\n\nNothing was signed.",
+      preferredStyle: .alert
+    )
+    alert.addAction(UIAlertAction(title: "Close", style: .cancel) { [weak self] _ in
+      self?.cancelOperation(operationID: operationID, code: .failed, message: message)
+    })
+    guard updateOperationResources(
+      operationID: operationID,
+      phase: .loadingPreview,
+      { $0.transactionPreviewAlert = alert }
+    ) else {
+      return
+    }
+    store?.appendDiagnostic("preview failed: \(message)")
+    activityIndicator.stopAnimating()
+    present(alert, animated: true)
+  }
+
   private func validateTransactionPreview(
     _ preview: TransactionPreview,
     request: AssertionRequestSnapshot
@@ -385,14 +406,12 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
       throw TransactionPreviewError.invalid
     }
 
-    let escapedChallenge = try Self.jsonEscaped(preview.challenge)
-    let escapedOrigin = try Self.jsonEscaped(preview.origin)
-    let candidates = [
-      "{\"type\":\"webauthn.get\",\"challenge\":\(escapedChallenge),\"origin\":\(escapedOrigin),\"crossOrigin\":false}",
-      "{\"type\":\"webauthn.get\",\"challenge\":\(escapedChallenge),\"origin\":\(escapedOrigin)}",
-    ]
+    let candidates = try TransactionPreviewClientData.candidates(
+      challenge: preview.challenge,
+      origin: preview.origin
+    )
     guard candidates.contains(where: {
-      Data(SHA256.hash(data: Data($0.utf8))) == request.clientDataHash
+      Data(SHA256.hash(data: $0)) == request.clientDataHash
     }) else {
       throw TransactionPreviewError.challengeMismatch
     }
@@ -976,14 +995,6 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
   private func showCheckingPasskeys() {
     activityIndicator.startAnimating()
     statusLabel.text = "checking passkeys..."
-  }
-
-  private static func jsonEscaped(_ value: String) throws -> String {
-    let data = try JSONSerialization.data(withJSONObject: [value], options: [])
-    guard let encoded = String(data: data, encoding: .utf8) else {
-      throw TransactionPreviewError.invalid
-    }
-    return String(encoded.dropFirst().dropLast())
   }
 
   private static func domainSpecificKeyPair(
